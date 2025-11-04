@@ -119,44 +119,54 @@ defmodule EmberEx.Models.Providers.OpenAI do
   defp send_request(request, config) do
     api_key = config[:api_key]
     organization = config[:organization]
-    
+
     headers = [
       {"Content-Type", "application/json"},
       {"Authorization", "Bearer #{api_key}"}
     ]
-    
+
     # Add organization header if provided
     headers = if organization do
       [{"OpenAI-Organization", organization} | headers]
     else
       headers
     end
-    
-    body = Jason.encode!(request)
-    
-    case HTTPoison.post("https://api.openai.com/v1/chat/completions", body, headers) do
-      {:ok, %{status_code: 200, body: response_body}} ->
-        case Jason.decode(response_body, keys: :atoms) do
-          {:ok, response} ->
-            {:ok, response}
-            
-          {:error, error} ->
-            Logger.error("Failed to decode OpenAI response: #{inspect(error)}")
-            {:error, {:decode_error, error}}
-        end
-        
-      {:ok, %{status_code: status_code, body: response_body}} ->
-        error_message = case Jason.decode(response_body) do
-          {:ok, %{"error" => error}} -> error
-          _ -> response_body
-        end
-        
-        Logger.error("OpenAI API error (#{status_code}): #{inspect(error_message)}")
-        {:error, {:api_error, status_code, error_message}}
-        
-      {:error, error} ->
-        Logger.error("OpenAI request failed: #{inspect(error)}")
-        {:error, {:request_error, error}}
+
+    try do
+      body = Jason.encode!(request)
+
+      case HTTPoison.post("https://api.openai.com/v1/chat/completions", body, headers) do
+        {:ok, %{status_code: 200, body: response_body}} ->
+          case Jason.decode(response_body, keys: :atoms) do
+            {:ok, response} ->
+              {:ok, response}
+
+            {:error, error} ->
+              Logger.error("Failed to decode OpenAI response: #{inspect(error)}")
+              {:error, {:decode_error, error}}
+          end
+
+        {:ok, %{status_code: status_code, body: response_body}} ->
+          error_message = case Jason.decode(response_body) do
+            {:ok, %{"error" => error}} -> error
+            _ -> response_body
+          end
+
+          Logger.error("OpenAI API error (#{status_code}): #{inspect(error_message)}")
+          {:error, {:api_error, status_code, error_message}}
+
+        {:error, error} ->
+          Logger.error("OpenAI request failed: #{inspect(error)}")
+          {:error, {:request_error, error}}
+      end
+    rescue
+      error in Jason.EncodeError ->
+        Logger.error("Failed to encode request to JSON: #{inspect(error)}")
+        {:error, {:encode_error, error}}
+
+      error ->
+        Logger.error("Unexpected error in OpenAI request: #{Exception.message(error)}")
+        {:error, {:unexpected_error, error}}
     end
   end
   

@@ -241,21 +241,9 @@ defmodule EmberEx.Operators.ParallelOperator do
   end
   
   @doc """
-  Process inputs and return outputs.
-  
-  ## Parameters
-  
-  - operator: The ParallelOperator struct
-  - inputs: A map of input values
-  
-  ## Returns
-  
-  A map of output values
-  """
-  @impl true
-  @doc """
   Executes all sub-operators in parallel and merges their results into the input map.
-  Waits up to 20 seconds for all tasks to complete (increased timeout for slow MCP servers).
+  Waits up to 60 seconds for all tasks to complete (increased timeout for slow MCP servers).
+  Logs before and after each task, and before merging results.
 
   ## Parameters
   - operator: The ParallelOperator struct
@@ -264,12 +252,8 @@ defmodule EmberEx.Operators.ParallelOperator do
   ## Returns
   - Map with merged outputs from all sub-operators
   """
+  @impl true
   @spec forward(t(), map()) :: map()
-  @doc """
-  Executes all sub-operators in parallel and merges their results into the input map.
-  Waits up to 60 seconds for all tasks to complete (increased timeout for slow MCP servers).
-  Logs before and after each task, and before merging results.
-  """
   def forward(%__MODULE__{} = operator, inputs) do
     require Logger
     # Execute all operators in parallel with logging
